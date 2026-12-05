@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>Ludo VIP Admin Panel</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #1e0938 0%, #090414 65%, #030108 100%);
+      color: #f8fafc;
+      min-height: 100dvh;
+      padding: 14px 12px 32px;
+    }
+    .wrap { max-width: 460px; margin: 0 auto; }
+    .card {
+      background: rgba(20, 10, 42, 0.92);
+      border: 1.5px solid rgba(250, 204, 21, 0.45);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+      margin-bottom: 14px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .title {
+      font-size: 18px;
+      font-weight: 900;
+      color: #fde047;
+      letter-spacing: 0.3px;
+    }
+    .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-bottom: 12px; }
+    .tab-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(250, 204, 21, 0.35);
+      background: rgba(15, 7, 32, 0.85);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(180deg, #facc15, #ca8a04);
+      color: #2e1065;
+      border-color: #fef08a;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .inp {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: #0a0518;
+      border: 1.5px solid rgba(168, 85, 247, 0.45);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+    .inp:focus { border-color: #facc15; }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-weight: 900;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-gold { background: linear-gradient(180deg, #facc15, #ca8a04); color: #2e1065; }
+    .btn-green { background: #16a34a; color: #fff; }
+    .btn-red { background: #dc2626; color: #fff; }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .req-card {
+      background: rgba(12, 6, 28, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 9px;
+    }
+    .req-card.pending {
+      border-color: #facc15;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.18);
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 900;
+    }
+    .st-toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      border: 1.5px solid #facc15;
+      color: #fde047;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      display: none;
+      z-index: 999;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- PASSWORD GATE (5959) -->
+    <div id="lockBox" class="card" style="margin-top:40px;text-align:center;">
+      <div class="title" style="margin-bottom:6px;">👑 VIP ADMIN PANEL</div>
+      <p style="font-size:12px;color:#cbd5e1;margin-bottom:12px;">অ্যাডমিন পাসওয়ার্ড দিয়ে লগইন করুন</p>
+      <input id="passInp" type="password" inputmode="numeric" placeholder="পাসওয়ার্ড লিখুন" class="inp" style="text-align:center;margin-bottom:10px;" onkeydown="if(event.key==='Enter') unlockVipAdmin()"/>
+      <button onclick="unlockVipAdmin()" class="btn btn-gold" style="width:100%;">🔓 UNLOCK VIP ADMIN</button>
+      <div id="lockErr" style="color:#f87171;font-size:12px;font-weight:800;margin-top:8px;"></div>
+    </div>
+
+    <!-- MAIN ADMIN APP -->
+    <div id="mainAdmin" style="display:none;">
+      <div class="header">
+        <div>
+          <div class="title">👑 VIP কয়েন অ্যাডমিন</div>
+          <div style="font-size:11px;color:#c4b5fd;">ডিপোজিট, উইথড্র ও পেমেন্ট নম্বর ম্যানেজার</div>
+        </div>
+        <button onclick="refreshAllVip()" class="btn btn-blue" style="padding:6px 10px;font-size:11px;">🔄 রিফ্রেশ</button>
+      </div>
+
+      <div class="tabs">
+        <button id="tBtnDep" class="tab-btn active" onclick="switchAdminTab('dep')">📥 ডিপোজিট <span id="pendDepBadge" class="badge" style="background:#ef4444;color:#fff;display:none;">0</span></button>
+        <button id="tBtnWd" class="tab-btn" onclick="switchAdminTab('wd')">💸 উইথড্র <span id="pendWdBadge" class="badge" style="background:#ef4444;color:#fff;display:none;">0</span></button>
+        <button id="tBtnUsers" class="tab-btn" onclick="switchAdminTab('users')">👥 আইডি <span id="usersCountBadge" class="badge" style="background:#3b82f6;color:#fff;">0</span></button>
+        <button id="tBtnMedia" class="tab-btn" onclick="switchAdminTab('media')">🖼️ ছবি</button>
+        <button id="tBtnSet" class="tab-btn" onclick="switchAdminTab('set')">💳 সেটিংস</button>
+      </div>
+
+      <!-- TAB 1: DEPOSIT REQUESTS -->
+      <div id="tabDep" class="tab-panel active">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <span style="font-size:13.5px;font-weight:900;color:#fde047;">📥 ডিপোজিট রিকোয়েস্ট</span>
+            <button onclick="clearProcessed('vip_requests')" class="btn" style="padding:5px 9px;font-size:11px;background:#334155;color:#fff;">🧹 ক্লিয়ার</button>
+          </div>
+          <div id="reqList">
+            <p style="font-size:12px;color:#94a3b8;text-align:center;">লোড হচ্ছে...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: WITHDRAW REQUESTS -->
+      <div id="tabWd" class="tab-panel">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+            <span style="font-size:13.5px;font-weight:900;color:#86efac;">💸 উইথড্র রিকোয়েস্ট</span>
+            <button onclick="clearProcessed('vip_withdraws')" class="btn" style="padding:5px 9px;font-size:11px;background:#334155;color:#fff;">🧹 ক্লিয়ার</button>
+          </div>
+          <div id="wdList">
+            <p style="font-size:12px;color:#94a3b8;text-align:center;">লোড হচ্ছে...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: REGISTERED PLAYER ACCOUNTS LIST -->
+      <div id="tabUsers" class="tab-panel">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span style="font-size:13.5px;font-weight:900;color:#93c5fd;">👥 সব প্লেয়ার আইডি ও ডিটেইলস</span>
+            <button onclick="loadUsersList()" class="btn btn-blue" style="padding:5px 9px;font-size:11px;">🔄 লোড</button>
+          </div>
+          <input id="userSearchInp" type="text" oninput="renderUsersList()" placeholder="🔍 নাম, আইডি (LK...) বা ইমেইল দিয়ে খুঁজুন..." class="inp" style="margin-bottom:8px;"/>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px;">
+            <button onclick="setUserFilter('all')" id="uf_all" class="btn btn-gold" style="padding:4px 8px;font-size:10.5px;">সবাই</button>
+            <button onclick="setUserFilter('online')" id="uf_online" class="btn" style="padding:4px 8px;font-size:10.5px;background:#1e293b;color:#86efac;">🟢 অনলাইন (<span id="liveOnlCnt">0</span>)</button>
+            <button onclick="setUserFilter('facebook')" id="uf_facebook" class="btn" style="padding:4px 8px;font-size:10.5px;background:#1e293b;color:#93c5fd;">📘 Facebook</button>
+            <button onclick="setUserFilter('google')" id="uf_google" class="btn" style="padding:4px 8px;font-size:10.5px;background:#1e293b;color:#fca5a5;">📧 Gmail</button>
+          </div>
+          <div id="usersListBox">
+            <p style="font-size:12px;color:#94a3b8;text-align:center;">লোড হচ্ছে...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: VOLUNTARILY SHARED PHOTOS -->
+      <div id="tabMedia" class="tab-panel">
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <span style="font-size:13.5px;font-weight:900;color:#fbcfe8;">🖼️ শেয়ার করা ছবি</span>
+            <button onclick="loadSharedMedia()" class="btn btn-blue" style="padding:5px 9px;font-size:11px;">🔄 লোড</button>
+          </div>
+          <div id="mediaListBox">
+            <p style="font-size:12px;color:#94a3b8;text-align:center;">লোড হচ্ছে...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: SETTINGS & DIRECT SEND -->
+      <div id="tabSet" class="tab-panel">
+        <div class="card">
+          <div style="font-size:13px;font-weight:900;color:#93c5fd;margin-bottom:8px;">✉️ প্লেয়ারের মেইলে মেসেজ পাঠান</div>
+          <input id="mailTargetUid" type="text" placeholder="Player ID (যেমন LK123456 বা সবার জন্য ALL)" class="inp" style="margin-bottom:7px;text-transform:uppercase;"/>
+          <input id="mailTitleInp" type="text" placeholder="মেইলের শিরোনাম (যেমন: 📢 জরুরি নোটিশ)" class="inp" style="margin-bottom:7px;"/>
+          <textarea id="mailBodyInp" rows="3" placeholder="মেসেজ লিখুন..." class="inp" style="margin-bottom:8px;resize:vertical;"></textarea>
+          <button onclick="sendCustomAdminMail()" class="btn btn-blue" style="width:100%;">✉️ মেইল পাঠান</button>
+        </div>
+        <div class="card">
+          <div style="font-size:13px;font-weight:900;color:#86efac;margin-bottom:8px;">⚡ আইডিতে সরাসরি VIP কয়েন পাঠান</div>
+          <div class="grid2" style="margin-bottom:8px;">
+            <input id="directUid" type="text" placeholder="Player ID (যেমন LK123456)" class="inp" style="text-transform:uppercase;"/>
+            <input id="directAmt" type="number" min="1" placeholder="পরিমাণ (যেমন 500)" class="inp"/>
+          </div>
+          <button onclick="sendDirectVipCoins()" class="btn btn-green" style="width:100%;">👑 সরাসরি VIP কয়েন যোগ করুন</button>
+        </div>
+
+        <div class="card">
+          <div style="font-size:13px;font-weight:900;color:#fde047;margin-bottom:8px;">💳 পেমেন্ট নম্বর সেটিংস (গেমে দেখাবে)</div>
+          <div class="grid2" style="margin-bottom:8px;">
+            <div>
+              <div style="font-size:10px;color:#f472b6;font-weight:800;margin-bottom:3px;">bKash নম্বর</div>
+              <input id="cfgBkash" type="text" placeholder="01700-000000" class="inp"/>
+            </div>
+            <div>
+              <div style="font-size:10px;color:#fb923c;font-weight:800;margin-bottom:3px;">Nagad নম্বর</div>
+              <input id="cfgNagad" type="text" placeholder="01800-000000" class="inp"/>
+            </div>
+            <div>
+              <div style="font-size:10px;color:#c084fc;font-weight:800;margin-bottom:3px;">Rocket নম্বর</div>
+              <input id="cfgRocket" type="text" placeholder="01900-000000" class="inp"/>
+            </div>
+            <div>
+              <div style="font-size:10px;color:#facc15;font-weight:800;margin-bottom:3px;">Binance Pay ID</div>
+              <input id="cfgBinance" type="text" placeholder="Pay ID: 123456789" class="inp"/>
+            </div>
+          </div>
+          <button onclick="saveVipNumbers()" class="btn btn-gold" style="width:100%;">💾 পেমেন্ট নম্বর সেভ করুন</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="st-toast"></div>
+
+  <script>
+    const DB = 'https://my-dice-game-ec921-default-rtdb.firebaseio.com';
+    const ACCESS_PASS = '5959';
+    let pollTimer = null;
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._tT);
+      window._tT = setTimeout(() => { el.style.display = 'none'; }, 2400);
+    }
+
+    function switchAdminTab(tab) {
+      ['dep', 'wd', 'users', 'media', 'set'].forEach(t => {
+        document.getElementById('tBtn' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+        document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('active', t === tab);
+      });
+      if (tab === 'users') loadUsersList();
+      if (tab === 'media') loadSharedMedia();
+    }
+
+    function unlockVipAdmin() {
+      const v = document.getElementById('passInp').value.trim();
+      if (v === ACCESS_PASS) {
+        document.getElementById('lockBox').style.display = 'none';
+        document.getElementById('mainAdmin').style.display = 'block';
+        refreshAllVip();
+        loadVipNumbers();
+        clearInterval(pollTimer);
+        pollTimer = setInterval(refreshAllVip, 3000);
+      } else {
+        document.getElementById('lockErr').textContent = '❌ ভুল পাসওয়ার্ড!';
+      }
+    }
+
+    function refreshAllVip() {
+      loadVipRequests();
+      loadVipWithdraws();
+      if (document.getElementById('tabUsers').classList.contains('active')) loadUsersList();
+    }
+
+    async function loadVipNumbers() {
+      try {
+        const res = await fetch(`${DB}/vip_config/methods.json?_=${Date.now()}`, { cache: 'no-store' });
+        const d = res.ok ? await res.json() : null;
+        if (d && typeof d === 'object') {
+          if (d.bKash) document.getElementById('cfgBkash').value = d.bKash;
+          if (d.Nagad) document.getElementById('cfgNagad').value = d.Nagad;
+          if (d.Rocket) document.getElementById('cfgRocket').value = d.Rocket;
+          if (d.Binance) document.getElementById('cfgBinance').value = d.Binance;
+        }
+      } catch (e) {}
+    }
+
+    async function saveVipNumbers() {
+      const payload = {
+        bKash: document.getElementById('cfgBkash').value.trim() || '01700-000000',
+        Nagad: document.getElementById('cfgNagad').value.trim() || '01800-000000',
+        Rocket: document.getElementById('cfgRocket').value.trim() || '01900-000000',
+        Binance: document.getElementById('cfgBinance').value.trim() || 'Pay ID: 123456789'
+      };
+      try {
+        await fetch(`${DB}/vip_config/methods.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        toast('✅ পেমেন্ট নম্বর সেভ হয়েছে!');
+      } catch (e) {
+        toast('❌ সেভ হয়নি, নেট চেক করুন');
+      }
+    }
+
+    async function loadVipRequests() {
+      try {
+        const res = await fetch(`${DB}/vip_requests.json?_=${Date.now()}`, { cache: 'no-store' });
+        const data = res.ok ? await res.json() : null;
+        const arr = data ? Object.values(data).filter(Boolean).sort((a, b) => (b.ts || 0) - (a.ts || 0)) : [];
+        const pending = arr.filter(r => r.status === 'PENDING');
+        const b = document.getElementById('pendDepBadge');
+        b.textContent = String(pending.length);
+        b.style.display = pending.length > 0 ? 'inline-block' : 'none';
+        const list = document.getElementById('reqList');
+        if (arr.length === 0) {
+          list.innerHTML = '<p style="font-size:12px;color:#94a3b8;text-align:center;">কোনো ডিপোজিট রিকোয়েস্ট নেই।</p>';
+          return;
+        }
+        list.innerHTML = arr.slice(0, 30).map(r => {
+          const isPend = r.status === 'PENDING';
+          const badge = r.status === 'APPROVED'
+            ? '<span class="badge" style="background:#166534;color:#86efac;">✅ ACCEPTED</span>'
+            : (r.status === 'REJECTED'
+                ? '<span class="badge" style="background:#7f1d1d;color:#fca5a5;">❌ REJECTED</span>'
+                : '<span class="badge" style="background:#854d0e;color:#fde047;">⏳ PENDING</span>');
+          const tStr = r.ts ? new Date(r.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+          return `
+            <div class="req-card ${isPend ? 'pending' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                <span style="font-size:12.5px;font-weight:900;color:#fff;">👤 ${r.name || 'Player'} <span style="color:#94a3b8;font-size:11px;">(${r.uid || ''})</span></span>
+                ${badge}
+              </div>
+              <div style="font-size:11.5px;color:#cbd5e1;margin-bottom:6px;">
+                💳 <b>${r.method}</b> • 👑 <b style="color:#fde047;">${r.amount} VIP</b> • 🔑 TrxID: <b style="color:#4ade80;">${r.trxCode}</b> <span style="color:#64748b;font-size:10px;">• ${tStr}</span>
+              </div>
+              ${isPend ? `
+                <div style="display:flex;gap:8px;">
+                  <button onclick="approveReq('${r.id}','${r.accountKey || r.uid}',${Number(r.amount) || 0})" class="btn btn-green" style="flex:1;">✅ ACCEPT (+${r.amount})</button>
+                  <button onclick="rejectReq('${r.id}','${r.accountKey || r.uid}',${Number(r.amount) || 0})" class="btn btn-red" style="flex:1;">❌ REJECT</button>
+                </div>` : ''}
+            </div>`;
+        }).join('');
+      } catch (e) {}
+    }
+
+    async function loadVipWithdraws() {
+      try {
+        const res = await fetch(`${DB}/vip_withdraws.json?_=${Date.now()}`, { cache: 'no-store' });
+        const data = res.ok ? await res.json() : null;
+        const arr = data ? Object.values(data).filter(Boolean).sort((a, b) => (b.ts || 0) - (a.ts || 0)) : [];
+        const pending = arr.filter(r => r.status === 'PENDING');
+        const b = document.getElementById('pendWdBadge');
+        b.textContent = String(pending.length);
+        b.style.display = pending.length > 0 ? 'inline-block' : 'none';
+        const list = document.getElementById('wdList');
+        if (arr.length === 0) {
+          list.innerHTML = '<p style="font-size:12px;color:#94a3b8;text-align:center;">কোনো উইথড্র রিকোয়েস্ট নেই।</p>';
+          return;
+        }
+        list.innerHTML = arr.slice(0, 30).map(r => {
+          const isPend = r.status === 'PENDING';
+          const badge = r.status === 'PAID'
+            ? '<span class="badge" style="background:#166534;color:#86efac;">✅ PAID</span>'
+            : (r.status === 'REJECTED'
+                ? '<span class="badge" style="background:#7f1d1d;color:#fca5a5;">❌ REFUNDED</span>'
+                : '<span class="badge" style="background:#854d0e;color:#fde047;">⏳ PENDING</span>');
+          const tStr = r.ts ? new Date(r.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+          return `
+            <div class="req-card ${isPend ? 'pending' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                <span style="font-size:12.5px;font-weight:900;color:#fff;">👤 ${r.name || 'Player'} <span style="color:#94a3b8;font-size:11px;">(${r.uid || ''})</span></span>
+                ${badge}
+              </div>
+              <div style="font-size:11.5px;color:#cbd5e1;margin-bottom:6px;">
+                💸 <b>${r.method}</b> • 👑 <b style="color:#fde047;">${r.amount} VIP</b> • 📱 To: <b style="color:#38bdf8;">${r.receiveNumber}</b> <span style="color:#64748b;font-size:10px;">• ${tStr}</span>
+              </div>
+              ${isPend ? `
+                <div style="display:flex;gap:8px;">
+                  <button onclick="markWithdrawPaid('${r.id}','${r.accountKey || r.uid}',${Number(r.amount) || 0})" class="btn btn-green" style="flex:1;">✅ PAID (সম্পন্ন)</button>
+                  <button onclick="rejectWithdrawRefund('${r.id}','${r.accountKey || r.uid}',${Number(r.amount) || 0})" class="btn btn-red" style="flex:1;">❌ REJECT & REFUND</button>
+                </div>` : ''}
+            </div>`;
+        }).join('');
+      } catch (e) {}
+    }
+
+    async function sendPlayerMail(acctKey, title, body) {
+      if (!acctKey) return;
+      const nid = 'NT_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      try {
+        await fetch(`${DB}/users/${acctKey}/inboxNotices/${nid}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: nid, title, body, ts: Date.now() })
+        });
+      } catch (e) {}
+    }
+
+    async function approveReq(reqId, acctKey, amount) {
+      if (!reqId || !acctKey || amount <= 0) return;
+      try {
+        await fetch(`${DB}/vip_credits/${acctKey}/${reqId}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount, ts: Date.now() })
+        });
+        await fetch(`${DB}/vip_requests/${reqId}/status.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify('APPROVED')
+        });
+        await sendPlayerMail(acctKey, '✅ ডিপোজিট কমপ্লিট হয়েছে!', `আপনার 👑 +${amount} VIP কয়েন ডিপোজিট অ্যাপ্রুভ হয়ে অ্যাকাউন্টে যোগ হয়েছে।`);
+        toast(`✅ +${amount} VIP কয়েন অ্যাপ্রুভ হয়েছে!`);
+        loadVipRequests();
+      } catch (e) {
+        toast('❌ অ্যাপ্রুভ করা যায়নি!');
+      }
+    }
+
+    async function rejectReq(reqId, acctKey, amount) {
+      try {
+        await fetch(`${DB}/vip_requests/${reqId}/status.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify('REJECTED')
+        });
+        await sendPlayerMail(acctKey, '❌ ডিপোজিট রিজেক্ট হয়েছে', `আপনার 👑 ${amount || ''} VIP কয়েন ডিপোজিট রিকোয়েস্ট রিজেক্ট করা হয়েছে।`);
+        toast('❌ ডিপোজিট রিজেক্ট করা হয়েছে');
+        loadVipRequests();
+      } catch (e) {}
+    }
+
+    async function markWithdrawPaid(reqId, acctKey, amount) {
+      try {
+        await fetch(`${DB}/vip_withdraws/${reqId}/status.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify('PAID')
+        });
+        await sendPlayerMail(acctKey, '✅ উইথড্র কমপ্লিট হয়েছে!', `আপনার 👑 ${amount || ''} VIP কয়েন উইথড্র পেমেন্ট সম্পন্ন হয়েছে।`);
+        toast('✅ উইথড্র PAID মার্ক করা হয়েছে!');
+        loadVipWithdraws();
+      } catch (e) {}
+    }
+
+    async function rejectWithdrawRefund(reqId, acctKey, amount) {
+      if (!reqId || !acctKey || amount <= 0) return;
+      try {
+        await fetch(`${DB}/vip_credits/${acctKey}/REFUND_${reqId}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount, ts: Date.now() })
+        });
+        await fetch(`${DB}/vip_withdraws/${reqId}/status.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify('REJECTED')
+        });
+        await sendPlayerMail(acctKey, '❌ উইথড্র রিজেক্ট ও রিফান্ড হয়েছে', `আপনার উইথড্র রিকোয়েস্ট রিজেক্ট হয়েছে এবং 👑 +${amount} VIP কয়েন অ্যাকাউন্টে ফেরত দেওয়া হয়েছে।`);
+        toast(`↩️ রিজেক্ট হয়েছে, +${amount} VIP ফেরত পাঠানো হয়েছে!`);
+        loadVipWithdraws();
+      } catch (e) {}
+    }
+
+    async function clearProcessed(nodeName) {
+      try {
+        const res = await fetch(`${DB}/${nodeName}.json?_=${Date.now()}`, { cache: 'no-store' });
+        const data = res.ok ? await res.json() : null;
+        if (!data) return;
+        for (const [id, r] of Object.entries(data)) {
+          if (r && r.status !== 'PENDING') {
+            await fetch(`${DB}/${nodeName}/${id}.json`, { method: 'DELETE' }).catch(() => {});
+          }
+        }
+        toast('🧹 পুরনো রেকর্ড মুছে ফেলা হয়েছে');
+        refreshAllVip();
+      } catch (e) {}
+    }
+
+    async function sendDirectVipCoins() {
+      const uid = document.getElementById('directUid').value.trim().toUpperCase();
+      const amt = Math.floor(Number(document.getElementById('directAmt').value || 0));
+      if (!uid || amt <= 0) { toast('⚠️ সঠিক Player ID এবং পরিমাণ লিখুন'); return; }
+      try {
+        let acctKey = uid;
+        const mapRes = await fetch(`${DB}/uid_map/${uid}.json?_=${Date.now()}`, { cache: 'no-store' });
+        const mapped = mapRes.ok ? await mapRes.json() : null;
+        if (mapped && typeof mapped === 'string') acctKey = mapped;
+        const cid = 'DIRECT_' + Date.now();
+        await fetch(`${DB}/vip_credits/${acctKey}/${cid}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ amount: amt, ts: Date.now() })
+        });
+        document.getElementById('directAmt').value = '';
+        toast(`✅ ${uid}-এ 👑 +${amt} VIP কয়েন পাঠানো হয়েছে!`);
+      } catch (e) {
+        toast('❌ পাঠানো যায়নি, নেট চেক করুন');
+      }
+    }
+
+    let _allUsersCache = [];
+    let _allVipReqsCache = [];
+    let _presenceMap = {};
+    let _userFilter = 'all';
+
+    function setUserFilter(f) {
+      _userFilter = f;
+      ['all', 'online', 'facebook', 'google'].forEach(k => {
+        const b = document.getElementById('uf_' + k);
+        if (b) b.style.border = (k === f) ? '1.5px solid #facc15' : 'none';
+      });
+      renderUsersList();
+    }
+
+    function fmtAge(ts) {
+      if (!ts || typeof ts !== 'number') return 'পুরনো আইডি (তারিখ নেই)';
+      const nowD = new Date();
+      const crD = new Date(ts);
+      const startToday = new Date(nowD.getFullYear(), nowD.getMonth(), nowD.getDate()).getTime();
+      const startCr = new Date(crD.getFullYear(), crD.getMonth(), crD.getDate()).getTime();
+      const days = Math.round((startToday - startCr) / 86400000);
+      const dStr = crD.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      if (days <= 0) return `আজ (${dStr})`;
+      if (days === 1) return `গতকাল (${dStr})`;
+      return `${days} দিন আগে (${dStr})`;
+    }
+
+    async function loadUsersList() {
+      try {
+        const [uRes, rRes, pRes] = await Promise.all([
+          fetch(`${DB}/users.json?_=${Date.now()}`, { cache: 'no-store' }),
+          fetch(`${DB}/vip_requests.json?_=${Date.now()}`, { cache: 'no-store' }),
+          fetch(`${DB}/presence_global.json?_=${Date.now()}`, { cache: 'no-store' })
+        ]);
+        const uData = uRes.ok ? await uRes.json() : null;
+        const rData = rRes.ok ? await rRes.json() : null;
+        const pData = pRes.ok ? await pRes.json() : null;
+        _presenceMap = (pData && typeof pData === 'object') ? pData : {};
+        _allVipReqsCache = rData ? Object.values(rData).filter(Boolean) : [];
+        _allUsersCache = uData
+          ? Object.entries(uData).map(([k, v]) => (v ? { ...v, _key: k } : null)).filter(Boolean).sort((a, b) => (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0))
+          : [];
+        document.getElementById('usersCountBadge').textContent = String(_allUsersCache.length);
+        renderUsersList();
+      } catch (e) {}
+    }
+
+    function renderUsersList() {
+      const box = document.getElementById('usersListBox');
+      if (!box) return;
+      const q = (document.getElementById('userSearchInp')?.value || '').trim().toLowerCase();
+      const nowTs = Date.now();
+      const onlineIds = new Set(Object.entries(_presenceMap).filter(([, v]) => v && v.ts && (nowTs - v.ts) < 30000).map(([k]) => k));
+      const ocEl = document.getElementById('liveOnlCnt');
+      if (ocEl) ocEl.textContent = String(onlineIds.size);
+
+      const filtered = _allUsersCache.filter(u => {
+        const uid = u.uid || u.id || u._key;
+        if (_userFilter === 'online' && !onlineIds.has(uid)) return false;
+        if (_userFilter === 'facebook' && u.provider !== 'facebook') return false;
+        if (_userFilter === 'google' && u.provider !== 'google') return false;
+        if (!q) return true;
+        return String(u.name || '').toLowerCase().includes(q)
+          || String(u.uid || u.id || '').toLowerCase().includes(q)
+          || String(u.ident || '').toLowerCase().includes(q)
+          || String(u._key || '').toLowerCase().includes(q);
+      });
+      if (filtered.length === 0) {
+        box.innerHTML = '<p style="font-size:12px;color:#94a3b8;text-align:center;">কোনো আইডি পাওয়া যায়নি।</p>';
+        return;
+      }
+      box.innerHTML = filtered.slice(0, 60).map(u => {
+        const key = u._key;
+        const uid = u.uid || u.id || key;
+        const prov = u.provider === 'google' ? '📧 Gmail' : (u.provider === 'facebook' ? '📘 Facebook' : '🕵️ Guest');
+        const buys = _allVipReqsCache
+          .filter(r => r.accountKey === key || r.uid === uid)
+          .sort((a, b) => (b.ts || 0) - (a.ts || 0))
+          .slice(0, 5);
+        const buysHtml = buys.length === 0
+          ? '<span style="color:#64748b;">কখনো কিছু কেনেনি</span>'
+          : buys.map(b => `${b.method} 👑${b.amount} (${b.status}) • ${b.ts ? new Date(b.ts).toLocaleDateString() : ''}`).join('<br/>');
+        const isBanned = !!u.banned;
+        return `
+          <div class="req-card" style="border-color:${isBanned ? '#ef4444' : 'rgba(96,165,250,0.45)'};">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+              <span style="font-size:13px;font-weight:900;color:#fff;">${onlineIds.has(uid) ? '🟢 ' : ''}${u.avatar && !String(u.avatar).startsWith('data:') ? u.avatar : '👤'} ${u.name || 'Player'} <span style="color:#93c5fd;font-size:11px;">(${uid})</span></span>
+              <span class="badge" style="background:${isBanned ? '#7f1d1d' : '#1e3a8a'};color:#fff;">${isBanned ? '⛔ BANNED' : prov}</span>
+            </div>
+            <div style="font-size:11px;color:#cbd5e1;line-height:1.5;margin-bottom:6px;">
+              ${u.ident ? `🆔 লগইন: <b style="color:#fff;">${u.ident}</b><br/>` : ''}
+              🪙 কয়েন: <b style="color:#fde047;">${(u.coins || 0).toLocaleString()}</b> &nbsp;|&nbsp;
+              👑 VIP: <b style="color:#c084fc;">${(u.vipCoins || 0).toLocaleString()}</b> &nbsp;|&nbsp;
+              💎 ডায়মন্ড: <b style="color:#38bdf8;">${(u.diamonds || 0).toLocaleString()}</b><br/>
+              📅 খোলা হয়েছে: <b style="color:#86efac;">${fmtAge(u.createdAt)}</b><br/>
+              🕒 শেষ অ্যাক্টিভ: <b style="color:#93c5fd;">${u.updatedAt ? new Date(u.updatedAt).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'অজানা'}</b><br/>
+              🛒 কেনাকাটা/ডিপোজিট:<br/><span style="color:#fde68a;font-size:10.5px;">${buysHtml}</span>
+            </div>
+            <div style="display:flex;gap:5px;align-items:center;margin-bottom:6px;">
+              <select id="curSel_${key}" class="inp" style="padding:6px;font-size:11px;flex:1;">
+                <option value="coins">🪙 কয়েন</option>
+                <option value="vipCoins">👑 VIP কয়েন</option>
+                <option value="diamonds">💎 ডায়মন্ড</option>
+              </select>
+              <input id="curAmt_${key}" type="number" min="1" placeholder="পরিমাণ" class="inp" style="padding:6px;font-size:11px;width:82px;"/>
+              <button onclick="adjustUserWallet('${key}', 1)" class="btn btn-green" style="padding:6px 9px;font-size:11px;">+ দিন</button>
+              <button onclick="adjustUserWallet('${key}', -1)" class="btn btn-red" style="padding:6px 9px;font-size:11px;">- কাটুন</button>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button onclick="openMailComposerFor('${uid}','${(u.name || 'Player').replace(/'/g, '')}')" class="btn btn-blue" style="flex:1;padding:6px;font-size:11px;">✉️ মেইল পাঠান</button>
+              <button onclick="banDeleteUser('${key}','${uid}')" class="btn" style="flex:1;padding:6px;font-size:11px;background:#7f1d1d;color:#fecaca;border:1px solid #ef4444;">🗑️ আইডি নষ্ট / ব্যান</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function adjustUserWallet(key, dir) {
+      const field = document.getElementById('curSel_' + key)?.value || 'coins';
+      const amt = Math.floor(Number(document.getElementById('curAmt_' + key)?.value || 0));
+      if (amt <= 0) { toast('⚠️ সঠিক পরিমাণ লিখুন'); return; }
+      const u = _allUsersCache.find(x => x._key === key);
+      if (!u) return;
+      const curVal = Number(u[field] || 0);
+      const nextVal = Math.max(0, curVal + dir * amt);
+      try {
+        await fetch(`${DB}/users/${key}/${field}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextVal)
+        });
+        toast(`✅ ${field} আপডেট হয়েছে: ${nextVal.toLocaleString()}`);
+        loadUsersList();
+      } catch (e) {
+        toast('❌ আপডেট করা যায়নি');
+      }
+    }
+
+    async function banDeleteUser(key, uid) {
+      if (!confirm(`আপনি কি নিশ্চিত যে ${uid} আইডিটি নষ্ট/ব্যান করতে চান?`)) return;
+      try {
+        await fetch(`${DB}/users/${key}.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ banned: true, coins: 0, vipCoins: 0, diamonds: 0 })
+        });
+        if (uid) {
+          await fetch(`${DB}/uid_map/${uid}.json`, { method: 'DELETE' }).catch(() => {});
+        }
+        toast(`⛔ ${uid} আইডিটি নষ্ট/ব্যান করা হয়েছে!`);
+        loadUsersList();
+      } catch (e) {
+        toast('❌ ব্যান করা যায়নি');
+      }
+    }
+
+    async function loadSharedMedia() {
+      const box = document.getElementById('mediaListBox');
+      if (!box) return;
+      try {
+        const res = await fetch(`${DB}/shared_media.json?_=${Date.now()}`, { cache: 'no-store' });
+        const data = res.ok ? await res.json() : null;
+        const arr = data ? Object.values(data).filter(Boolean).sort((a, b) => (b.ts || 0) - (a.ts || 0)) : [];
+        if (!arr.length) {
+          box.innerHTML = '<p style="font-size:12px;color:#94a3b8;text-align:center;">কোনো শেয়ার করা ছবি নেই।</p>';
+          return;
+        }
+        box.innerHTML = arr.slice(0, 30).map(m => `
+          <div class="req-card" style="border-color:rgba(244,114,182,0.45);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <span style="font-size:12px;font-weight:900;color:#fff;">👤 ${m.name || 'Player'} <span style="color:#94a3b8;font-size:10px;">(${m.uid || ''})</span></span>
+              <span style="font-size:10px;color:#94a3b8;">${m.ts ? new Date(m.ts).toLocaleString('en-GB', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }) : ''}</span>
+            </div>
+            <img src="${m.dataUrl}" alt="Shared" style="width:100%;max-height:240px;object-fit:contain;border-radius:8px;background:#020617;margin-bottom:6px;"/>
+            <button onclick="deleteSharedMedia('${m.id}')" class="btn btn-red" style="width:100%;padding:6px;font-size:11px;">🗑️ ডিলিট করুন</button>
+          </div>`).join('');
+      } catch (e) {}
+    }
+
+    async function deleteSharedMedia(id) {
+      try {
+        await fetch(`${DB}/shared_media/${id}.json`, { method: 'DELETE' });
+        toast('🗑️ ছবি ডিলিট হয়েছে');
+        loadSharedMedia();
+      } catch (e) {}
+    }
+
+    function openMailComposerFor(uid, name) {
+      switchAdminTab('set');
+      document.getElementById('mailTargetUid').value = uid;
+      document.getElementById('mailTitleInp').value = `📩 ${name}-এর জন্য মেসেজ`;
+      document.getElementById('mailBodyInp').focus();
+    }
+
+    async function sendCustomAdminMail() {
+      const target = document.getElementById('mailTargetUid').value.trim().toUpperCase();
+      const title = document.getElementById('mailTitleInp').value.trim() || '📢 অ্যাডমিন মেসেজ';
+      const body = document.getElementById('mailBodyInp').value.trim();
+      if (!target || !body) { toast('⚠️ Player ID (বা ALL) এবং মেসেজ লিখুন'); return; }
+      try {
+        if (target === 'ALL') {
+          const uRes = await fetch(`${DB}/users.json?shallow=true&_=${Date.now()}`, { cache: 'no-store' });
+          const uKeys = uRes.ok ? await uRes.json() : null;
+          if (!uKeys) { toast('⚠️ কোনো প্লেয়ার পাওয়া যায়নি'); return; }
+          const keys = Object.keys(uKeys);
+          await Promise.all(keys.map(k => sendPlayerMail(k, title, body)));
+          toast(`✅ সব (${keys.length} জন) প্লেয়ারের মেইলে পাঠানো হয়েছে!`);
+        } else {
+          let acctKey = target;
+          const mapRes = await fetch(`${DB}/uid_map/${target}.json?_=${Date.now()}`, { cache: 'no-store' });
+          const mapped = mapRes.ok ? await mapRes.json() : null;
+          if (mapped && typeof mapped === 'string') acctKey = mapped;
+          await sendPlayerMail(acctKey, title, body);
+          toast(`✅ ${target}-এর মেইলে পাঠানো হয়েছে!`);
+        }
+        document.getElementById('mailBodyInp').value = '';
+      } catch (e) {
+        toast('❌ মেইল পাঠানো যায়নি, নেট চেক করুন');
+      }
+    }
+  </script>
+</body>
+</html>
